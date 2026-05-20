@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transit Hub System</title>
+
+    <!-- Google Fonts: Syne (display) + DM Sans (body) -->
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <style>
+        /* ─── Design Tokens ──────────────────────────────────────────────── */
+        :root {
+            --bg:         #0b0f1a;
+            --surface:    #131929;
+            --surface-2:  #1c2438;
+            --border:     #232d45;
+            --accent:     #3ecfcf;
+            --accent-dim: #1a5f5f;
+            --danger:     #e05c6e;
+            --success:    #4ecb8d;
+            --warning:    #f5a623;
+            --text:       #e8edf5;
+            --text-muted: #7a8aa0;
+            --font-display: 'Syne', sans-serif;
+            --font-body:    'DM Sans', sans-serif;
+            --radius:     10px;
+            --transition: 0.2s ease;
+        }
+
+        /* ─── Reset & Base ───────────────────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-body);
+            font-size: 15px;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ─── Grid Layout ────────────────────────────────────────────────── */
+        .app-grid {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            grid-template-rows: auto 1fr;
+            min-height: 100vh;
+        }
+
+        /* ─── Top Bar ────────────────────────────────────────────────────── */
+        .topbar {
+            grid-column: 1 / -1;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 32px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .topbar-logo {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--accent);
+        }
+        .topbar-logo span { color: var(--text-muted); font-weight: 400; }
+        .topbar-badge {
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--accent-dim);
+            color: var(--accent);
+            padding: 2px 10px;
+            border-radius: 99px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .topbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .api-tag {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: monospace;
+        }
+        .api-tag a { color: var(--accent); text-decoration: none; }
+        .api-tag a:hover { text-decoration: underline; }
+
+        /* ─── Sidebar ────────────────────────────────────────────────────── */
+        .sidebar {
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 28px 20px;
+        }
+        .sidebar-section-label {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            padding-left: 12px;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 500;
+            transition: background var(--transition), color var(--transition);
+            margin-bottom: 4px;
+            text-decoration: none;
+        }
+        .nav-item:hover   { background: var(--surface-2); color: var(--text); }
+        .nav-item.active  { background: var(--accent-dim); color: var(--accent); }
+        .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+        .stats-card {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-top: 28px;
+        }
+        .stats-card-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        .stats-card-val   { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--accent); }
+        .stats-card-sub   { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+        /* ─── Main Content ───────────────────────────────────────────────── */
+        .main {
+            padding: 32px;
+            overflow-y: auto;
+        }
+
+        /* ─── Section Header ─────────────────────────────────────────────── */
+        .section-header {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 700;
+        }
+        .section-count {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* ─── Alerts ─────────────────────────────────────────────────────── */
+        .alert {
+            padding: 14px 18px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+        .alert-success { background: rgba(78,203,141,0.12); border: 1px solid rgba(78,203,141,0.3); color: var(--success); }
+        .alert-error   { background: rgba(224,92,110,0.12); border: 1px solid rgba(224,92,110,0.3); color: var(--danger); }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ─── Form Card ──────────────────────────────────────────────────── */
+        .form-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px;
+            margin-bottom: 32px;
+        }
+        .form-card-title {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--text);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 160px auto;
+            gap: 14px;
+            align-items: end;
+        }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            letter-spacing: 0.3px;
+        }
+        .form-control {
+            width: 100%;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: var(--font-body);
+            font-size: 14px;
+            padding: 10px 14px;
+            outline: none;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+        .form-control::placeholder { color: var(--text-muted); }
+        .form-control:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(62,207,207,0.12);
+        }
+        .form-control.is-invalid { border-color: var(--danger); }
+        .invalid-feedback {
+            font-size: 12px;
+            color: var(--danger);
+            margin-top: 5px;
+        }
+
+        /* ─── Buttons ────────────────────────────────────────────────────── */
+        .btn {
+            font-family: var(--font-body);
+            font-size: 14px;
+            font-weight: 500;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #0b0f1a;
+        }
+        .btn-primary:hover { background: #2eb8b8; transform: translateY(-1px); }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-danger {
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid rgba(224,92,110,0.4);
+            padding: 6px 14px;
+            font-size: 13px;
+        }
+        .btn-danger:hover { background: rgba(224,92,110,0.1); }
+
+        /* ─── Table ──────────────────────────────────────────────────────── */
+        .table-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+        .table-header-bar {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .table-header-bar h4 {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .search-input {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: var(--font-body);
+            font-size: 13px;
+            padding: 8px 14px;
+            outline: none;
+            width: 200px;
+            transition: border-color var(--transition);
+        }
+        .search-input:focus { border-color: var(--accent); }
+        .search-input::placeholder { color: var(--text-muted); }
+
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            padding: 12px 24px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            background: var(--surface-2);
+            border-bottom: 1px solid var(--border);
+        }
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background var(--transition);
+        }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: rgba(62,207,207,0.04); }
+        tbody td { padding: 14px 24px; font-size: 14px; }
+        .td-id    { color: var(--text-muted); font-family: monospace; font-size: 13px; }
+        .td-dest  { font-weight: 500; }
+        .distance-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 99px;
+            padding: 3px 12px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .empty-row td {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 48px 24px;
+            font-size: 14px;
+        }
+
+        /* ─── API Docs section ───────────────────────────────────────────── */
+        .api-docs {
+            margin-top: 36px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+        }
+        .api-docs-title {
+            font-family: var(--font-display);
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 18px;
+        }
+        .endpoint-list { display: flex; flex-direction: column; gap: 10px; }
+        .endpoint {
+            display: grid;
+            grid-template-columns: 90px 260px 1fr;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            background: var(--surface-2);
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        .method {
+            font-family: monospace;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .GET    { background: rgba(78,203,141,0.15); color: var(--success); }
+        .POST   { background: rgba(62,207,207,0.15); color: var(--accent); }
+        .DELETE { background: rgba(224,92,110,0.15); color: var(--danger); }
+        .path   { font-family: monospace; color: var(--text); }
+        .desc   { color: var(--text-muted); }
+
+        /* ─── Responsive ─────────────────────────────────────────────────── */
+        @media (max-width: 768px) {
+            .app-grid { grid-template-columns: 1fr; }
+            .sidebar  { display: none; }
+            .form-grid { grid-template-columns: 1fr; }
+            .endpoint  { grid-template-columns: 70px 1fr; }
+            .endpoint .desc { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-grid">
+
+    <!-- ─── Top Bar ─────────────────────────────────────────────────────── -->
+    <header class="topbar">
+        <span class="topbar-logo">TransitHub <span>System</span></span>
+        <span class="topbar-badge">Part 2</span>
+        <div class="topbar-right">
+            <span class="api-tag">REST API: <a href="/api/transit" target="_blank">/api/transit</a></span>
+        </div>
+    </header>
+
+    <!-- ─── Sidebar ─────────────────────────────────────────────────────── -->
+    <aside class="sidebar">
+        <p class="sidebar-section-label">Navigation</p>
+        <a href="/transit" class="nav-item active">
+            <span class="nav-icon">🗺</span> Routes
+        </a>
+        <a href="/h2-console" target="_blank" class="nav-item">
+            <span class="nav-icon">🗄</span> Database
+        </a>
+        <a href="/api/transit" target="_blank" class="nav-item">
+            <span class="nav-icon">⚡</span> JSON API
+        </a>
+        <a href="/api/transit/stats" target="_blank" class="nav-item">
+            <span class="nav-icon">📊</span> Stats API
+        </a>
+
+        <!-- Live stats block -->
+        <div class="stats-card">
+            <div class="stats-card-label">Total Routes</div>
+            <div class="stats-card-val" th:text="${#lists.size(routes)}">0</div>
+            <div class="stats-card-sub">in the system</div>
+        </div>
+        <div class="stats-card" style="margin-top:12px">
+            <div class="stats-card-label">Avg. Distance</div>
+            <div class="stats-card-val" th:text="${#numbers.formatDecimal(avgDistance,1,1)} + ' km'">— km</div>
+            <div class="stats-card-sub">across all routes</div>
+        </div>
+    </aside>
+
+    <!-- ─── Main Content ─────────────────────────────────────────────────── -->
+    <main class="main">
+
+        <!-- Flash messages from redirect -->
+        <div class="alert alert-success"
+             th:if="${successMessage}"
+             th:text="'✓  ' + ${successMessage}">
+        </div>
+        <div class="alert alert-error"
+             th:if="${errorMessage}"
+             th:text="'✗  ' + ${errorMessage}">
+        </div>
+
+        <!-- ─── Add Route Form ─────────────────────────────────────────── -->
+        <div class="form-card">
+            <div class="form-card-title">➕ Add New Route</div>
+            <form th:action="@{/transit}" th:object="${route}" method="post">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Destination</label>
+                        <input type="text"
+                               th:field="*{destination}"
+                               th:class="'form-control' + (${#fields.hasErrors('destination')} ? ' is-invalid' : '')"
+                               placeholder="e.g. Riyadh Central">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('destination')}"
+                             th:errors="*{destination}"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Distance (km)</label>
+                        <input type="number"
+                               th:field="*{distance}"
+                               th:class="'form-control' + (${#fields.hasErrors('distance')} ? ' is-invalid' : '')"
+                               placeholder="e.g. 350" min="1">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('distance')}"
+                             th:errors="*{distance}"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn btn-primary">
+                            ＋ Create Route
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- ─── Routes Table ───────────────────────────────────────────── -->
+        <div class="table-card">
+            <div class="table-header-bar">
+                <h4>Available Transit Routes</h4>
+                <input type="text" class="search-input" id="searchInput"
+                       placeholder="🔍  Filter routes…"
+                       oninput="filterTable(this.value)">
+            </div>
+
+            <table id="routeTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Destination</th>
+                        <th>Distance</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="r : ${routes}" class="route-row">
+                        <td class="td-id" th:text="'#' + ${r.id}">#1</td>
+                        <td class="td-dest" th:text="${r.destination}">Jeddah Station</td>
+                        <td>
+                            <span class="distance-pill">
+                                🚌 <span th:text="${r.distance} + ' km'">450 km</span>
+                            </span>
+                        </td>
+                        <td>
+                            <a th:href="@{/transit/{id}/delete(id=${r.id})}"
+                               class="btn btn-danger"
+                               onclick="return confirm('Delete this route?')">
+                                🗑 Delete
+                            </a>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(routes)}" class="empty-row">
+                        <td colspan="4">
+                            No routes yet — use the form above to add the first one.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ─── REST API Reference ─────────────────────────────────────── -->
+        <div class="api-docs">
+            <div class="api-docs-title">🔌 REST API Reference</div>
+            <div class="endpoint-list">
+                <div class="endpoint">
+                    <span class="method GET">GET</span>
+                    <code class="path">/api/transit</code>
+                    <span class="desc">List all routes as JSON array</span>
+                </div>
+                <div class="endpoint">
+                    <span class="method GET">GET</span>
+                    <code class="path">/api/transit/{id}</code>
+                    <span class="desc">Fetch one route by ID — 404 if not found</span>
+                </div>
+                <div class="endpoint">
+                    <span class="method POST">POST</span>
+                    <code class="path">/api/transit</code>
+                    <span class="desc">Create route — body: {"destination":"…","distance":N}</span>
+                </div>
+                <div class="endpoint">
+                    <span class="method DELETE">DELETE</span>
+                    <code class="path">/api/transit/{id}</code>
+                    <span class="desc">Delete a route — returns 204 No Content</span>
+                </div>
+                <div class="endpoint">
+                    <span class="method GET">GET</span>
+                    <code class="path">/api/transit/stats</code>
+                    <span class="desc">Aggregate stats: totalRoutes, averageDistanceKm</span>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script>
+    // Client-side table filter (no page reload)
+    function filterTable(query) {
+        const q = query.toLowerCase();
+        document.querySelectorAll('.route-row').forEach(row => {
+            const dest = row.querySelector('.td-dest').textContent.toLowerCase();
+            row.style.display = dest.includes(q) ? '' : 'none';
+        });
+    }
+
+    // Auto-dismiss flash alerts after 4 s
+    document.querySelectorAll('.alert').forEach(el => {
+        setTimeout(() => {
+            el.style.transition = 'opacity 0.5s';
+            el.style.opacity = '0';
+            setTimeout(() => el.remove(), 500);
+        }, 4000);
+    });
+</script>
+
+</body>
+</html>
